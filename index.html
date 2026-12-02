@@ -19610,21 +19610,29 @@ input:focus, select:focus, .btn:focus-visible, .choice:focus-visible, .chip:focu
       else known.push(q);
     });
     if (allWeak) return shuffle(shuffle(weak).concat(shuffle(unseen), shuffle(known)).slice(0, n));
-    // Du moins servi au plus servi ; à égalité, le plus anciennement vu.
-    // Le hasard ne départage que les ex æquo, grâce au tri stable.
+    // Du moins servi au plus servi ; à égalité une erreur passe avant une
+    // réussite, puis le plus anciennement vu. Le tri étant stable, le hasard
+    // ne départage que les parfaits ex æquo.
     const parServi = (a, b) => {
       const sa = Store.stat(a.id), sb = Store.stat(b.id);
-      return (sa.seen - sb.seen) || ((sa.at || 0) - (sb.at || 0));
+      return (sa.seen - sb.seen)
+          || ((sa.last === false ? 0 : 1) - (sb.last === false ? 0 : 1))
+          || ((sa.at || 0) - (sb.at || 0));
     };
     const w = shuffle(weak).sort(parServi);
-    const k = Math.min(w.length, Math.max(1, Math.round(n * PART_ERREURS)), n);
-    // Ordre de service : quelques erreurs en tête, puis TOUT ce qui n'a jamais
-    // été vu, puis les erreurs restantes. Une question déjà réussie ne revient
-    // qu'en dernier recours — quand il ne reste plus rien de neuf ni d'erreur
-    // en souffrance — et la moins servie d'abord, pour éviter les boucles.
-    const reussies = shuffle(known).sort(parServi);
+    // Quelques erreurs sont réinjectées en tête — mais seulement tant qu'il
+    // reste du neuf à servir. Une fois le lot épuisé, les forcer reviendrait
+    // à ressasser les mêmes à chaque série : on laisse alors le classement
+    // par nombre de passages répartir équitablement.
+    const k = unseen.length
+      ? Math.min(w.length, Math.max(1, Math.round(n * PART_ERREURS)), n)
+      : 0;
+    // Ordre de service : ces quelques erreurs, puis TOUT ce qui n'a jamais été
+    // vu, et enfin le reste du moins servi au plus servi. Une question déjà
+    // réussie ne revient donc qu'à court de neuf et d'erreurs en souffrance.
+    const reste = shuffle(known.concat(w.slice(k))).sort(parServi);
     const out = w.slice(0, k)
-      .concat(shuffle(unseen), w.slice(k), reussies)
+      .concat(shuffle(unseen), reste)
       .slice(0, n);
     return shuffle(out);
   }
