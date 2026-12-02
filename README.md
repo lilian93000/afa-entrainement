@@ -37,8 +37,8 @@ chiffrées (rentes, seuils, plafonds) correspondent à l'année 2026 et doivent
 être vérifiées pour l'année de l'examen. Seuls les textes légaux publiés font
 foi.
 
-## Mise à jour
+## Publication
 
-Le workflow `.github/workflows/deploy.yml` publie le dépôt sur GitHub Pages à
-chaque poussée sur `main`. Remplacer `index.html` suffit donc à mettre le site
-à jour.
+Le site est servi par GitHub Pages directement depuis la branche `main`
+(réglage : *Settings → Pages → Deploy from a branch → main / root*). Remplacer
+`index.html` et pousser suffit donc à mettre le site à jour, sans workflow.
