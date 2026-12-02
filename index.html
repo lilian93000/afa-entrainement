@@ -19555,6 +19555,7 @@ input:focus, select:focus, .btn:focus-visible, .choice:focus-visible, .chip:focu
       s.seen++;
       ok ? s.ok++ : s.ko++;
       s.last = ok;
+      s.at = Date.now();
       this.data.q[qid] = s;
       this.save();
     },
@@ -19583,11 +19584,22 @@ input:focus, select:focus, .btn:focus-visible, .choice:focus-visible, .chip:focu
     }
   });
 
-  /* Sélectionne n questions dans un lot. Parmi les questions ratées, seules
-     20 % (arrondi au supérieur) reviennent dans la série ; le reste de la série
-     est complété par les questions jamais vues, puis par les déjà connues.
+  /* Sélectionne n questions dans un lot. Les anciennes erreurs n'occupent
+     qu'une fraction de la demande — trois sur une série de dix — et tout le
+     reste est pris parmi les questions jamais vues.
+
+     Une question DÉJÀ RÉUSSIE ne revient qu'en tout dernier recours : après
+     les questions neuves et après les erreurs encore en souffrance. Et quand
+     il faut bien en reprendre, la moins servie passe la première, pour ne pas
+     tourner en boucle sur les mêmes.
+
+     La part est proportionnelle, et non un nombre fixe, parce que le quiz
+     mixte appelle cette fonction une fois par module : un plafond absolu s'y
+     appliquerait autant de fois qu'il y a de modules.
+
      allWeak = true : reprise des erreurs, toutes les ratées sont éligibles.
      n <= 0 = tout le lot. */
+  const PART_ERREURS = 0.3;
   function pickQuestions(pool, n, allWeak) {
     if (!n || n >= pool.length) return shuffle(pool);
     const weak = [], unseen = [], known = [];
@@ -19598,10 +19610,21 @@ input:focus, select:focus, .btn:focus-visible, .choice:focus-visible, .chip:focu
       else known.push(q);
     });
     if (allWeak) return shuffle(shuffle(weak).concat(shuffle(unseen), shuffle(known)).slice(0, n));
-    const w = shuffle(weak);
-    const k = Math.min(Math.ceil(weak.length * 0.2), n);
+    // Du moins servi au plus servi ; à égalité, le plus anciennement vu.
+    // Le hasard ne départage que les ex æquo, grâce au tri stable.
+    const parServi = (a, b) => {
+      const sa = Store.stat(a.id), sb = Store.stat(b.id);
+      return (sa.seen - sb.seen) || ((sa.at || 0) - (sb.at || 0));
+    };
+    const w = shuffle(weak).sort(parServi);
+    const k = Math.min(w.length, Math.max(1, Math.round(n * PART_ERREURS)), n);
+    // Ordre de service : quelques erreurs en tête, puis TOUT ce qui n'a jamais
+    // été vu, puis les erreurs restantes. Une question déjà réussie ne revient
+    // qu'en dernier recours — quand il ne reste plus rien de neuf ni d'erreur
+    // en souffrance — et la moins servie d'abord, pour éviter les boucles.
+    const reussies = shuffle(known).sort(parServi);
     const out = w.slice(0, k)
-      .concat(shuffle(unseen), shuffle(known), w.slice(k))
+      .concat(shuffle(unseen), w.slice(k), reussies)
       .slice(0, n);
     return shuffle(out);
   }
