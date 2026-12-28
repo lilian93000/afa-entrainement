@@ -33149,7 +33149,7 @@ input:focus, select:focus, .btn:focus-visible, .choice:focus-visible, .chip:focu
   const app = document.getElementById('app');
 
   /* ---------- Réglages de l'examen blanc ---------- */
-  const EXAM = { count: 40, minutes: 45, pass: 70 };
+  const EXAM = { count: 40, minutes: 45, pass: 60 };
 
   /* Longueur des séries de quiz. La banque compte plusieurs centaines de
      questions : par défaut on tire une série courte plutôt que tout le module. */
@@ -33769,7 +33769,7 @@ input:focus, select:focus, .btn:focus-visible, .choice:focus-visible, .chip:focu
         <div class="row" style="justify-content:space-between">
           <div>
             <b>Longueur de la série</b>
-            <div class="muted small">Les questions ratées puis les questions jamais vues sont tirées en priorité.</div>
+            <div class="muted small">Les questions jamais vues sont tirées en priorité, avec quelques anciennes erreurs.</div>
           </div>
           <div class="chips" id="lenChips">
             ${LENGTHS.map(n => `<button class="chip ${n === quizLen ? 'on' : ''}" data-len="${n}">${n || 'Tout'}</button>`).join('')}
@@ -34434,14 +34434,14 @@ input:focus, select:focus, .btn:focus-visible, .choice:focus-visible, .chip:focu
       const qs = diffQuestions(route[2] || null);
       if (!qs.length) { go('#/quiz'); return true; }
       const sub = route[2] ? (moduleById(route[2]) || {}).title : 'Industrie + Droit + Compliance';
-      startSession({ title: 'Questions difficiles · ' + sub, questions: pickQuestions(qs, quizLen, true), backHash: '#/quiz' });
+      startSession({ title: 'Questions difficiles · ' + sub, questions: pickQuestions(qs, quizLen), backHash: '#/quiz' });
       return true;
     }
     if (route[1] === 'officiel') {
       const qs = vbvQuestions(route[2] || null);
       if (!qs.length) { go('#/quiz'); return true; }
       const sub = route[2] ? (moduleById(route[2]) || {}).title : (quizGroup === 'nonvie' ? 'Non-vie' : 'Industrie + Droit');
-      startSession({ title: 'Questions officielles myVBV · ' + sub, questions: pickQuestions(qs, quizLen, true), backHash: '#/quiz' });
+      startSession({ title: 'Questions officielles myVBV · ' + sub, questions: pickQuestions(qs, quizLen), backHash: '#/quiz' });
       return true;
     }
     if (route[1] === 'erreurs') {
